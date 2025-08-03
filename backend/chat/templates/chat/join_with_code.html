@@ -1,0 +1,104 @@
+{% extends 'chat/base.html' %}
+
+{% block title %}Join Room - Trust Vault{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="chat-container p-4">
+            <div class="text-center mb-4">
+                <h2 class="mb-3">
+                    <i class="fas fa-key text-primary"></i> Join Room
+                </h2>
+                <p class="text-muted">Enter the invitation code to join a private room</p>
+            </div>
+            
+            <form method="post" id="join-form">
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label for="code" class="form-label">
+                        <i class="fas fa-ticket-alt"></i> Invitation Code
+                    </label>
+                    <input type="text" class="form-control text-center" id="code" name="code" 
+                           placeholder="Enter 6-digit code" maxlength="6" required autofocus
+                           style="font-size: 1.5rem; letter-spacing: 0.5em;">
+                    <div class="form-text">Enter the 6-character invitation code provided by the room admin.</div>
+                </div>
+                
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-sign-in-alt"></i> Join Room
+                    </button>
+                </div>
+            </form>
+            
+            <div class="text-center mt-4">
+                <p class="text-muted">
+                    <a href="{% url 'index' %}" class="text-decoration-none">
+                        <i class="fas fa-arrow-left"></i> Back to Home
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-uppercase and format the code input
+document.getElementById('code').addEventListener('input', function() {
+    this.value = this.value.toUpperCase();
+});
+
+// Handle form submission with AJAX
+document.getElementById('join-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const code = document.getElementById('code').value;
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Joining...';
+    submitBtn.disabled = true;
+    
+    fetch('{% url "join_with_code" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: `code=${encodeURIComponent(code)}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            window.location.href = `/room/${data.room_id}/`;
+        } else {
+            alert('Error: ' + data.error);
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error joining room');
+        submitBtn.innerHTML = originalText;
+        submitBtn.disabled = false;
+    });
+});
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+{% endblock %} 

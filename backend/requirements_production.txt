@@ -1,0 +1,31 @@
+# Core Django dependencies
+Django==4.2.7
+channels==4.0.0
+channels-redis==4.1.0
+daphne==4.0.0
+redis==5.0.1
+python-dotenv==1.0.0
+django-cors-headers==4.3.1
+textblob==0.17.1
+vaderSentiment==3.3.2
+
+# Production security and performance
+gunicorn==21.2.0
+whitenoise==6.6.0
+django-storages==1.14.2
+psycopg2-binary==2.9.9
+dj-database-url==2.1.0
+
+# Monitoring and logging
+sentry-sdk==1.40.4
+django-extensions==3.2.3
+
+# Security
+django-secure==1.0.2
+django-axes==6.3.0
+
+# Caching
+django-redis==5.4.0
+
+# Environment management
+python-decouple==3.8 

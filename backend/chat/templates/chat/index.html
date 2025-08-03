@@ -1,0 +1,67 @@
+{% extends 'chat/base.html' %}
+
+{% block title %}Home - Trust Vault{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="chat-container p-4">
+            <h2 class="text-center mb-4">
+                <i class="fas fa-comments"></i> Welcome to Trust Vault
+            </h2>
+            <p class="text-center text-muted mb-4">
+                Anonymous chat with reputation-based trust system
+            </p>
+
+            <div class="text-center mb-4">
+                <a href="{% url 'create_room' %}" class="btn btn-primary btn-lg me-2">
+                    <i class="fas fa-plus"></i> Create New Room
+                </a>
+                <a href="{% url 'join_with_code' %}" class="btn btn-outline-primary btn-lg">
+                    <i class="fas fa-key"></i> Join with Code
+                </a>
+            </div>
+
+            {% if rooms %}
+                <h4 class="mb-3">Available Rooms</h4>
+                <div class="row">
+                    {% for room in rooms %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <h5 class="card-title mb-0">
+                                            <i class="fas fa-door-open"></i> {{ room.name }}
+                                        </h5>
+                                        {% if room.is_private %}
+                                            <span class="badge bg-warning text-dark">
+                                                <i class="fas fa-lock"></i> Private
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-globe"></i> Public
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="card-text text-muted">
+                                        <i class="fas fa-calendar"></i> Created: {{ room.created_at|date:"M d, Y" }}<br>
+                                        <i class="fas fa-users"></i> Members: {{ room.get_member_count }}
+                                    </p>
+                                    <a href="{% url 'room' room.id %}" class="btn btn-outline-primary">
+                                        <i class="fas fa-sign-in-alt"></i> Join Room
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center">
+                    <p class="text-muted">No chat rooms available yet.</p>
+                    <p>Be the first to create a room!</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %} 

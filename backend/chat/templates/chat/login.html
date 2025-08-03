@@ -1,0 +1,78 @@
+{% extends 'chat/base.html' %}
+
+{% block title %}Login - Trust Vault{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="chat-container p-4">
+            <div class="text-center mb-4">
+                <h2 class="mb-3">
+                    <i class="fas fa-shield-alt text-primary"></i> Trust Vault
+                </h2>
+                <p class="text-muted">Anonymous chat with reputation-based trust system</p>
+            </div>
+            
+            {% if error_message %}
+                <div class="alert alert-danger" role="alert">
+                    <i class="fas fa-exclamation-triangle"></i> {{ error_message }}
+                </div>
+            {% endif %}
+            
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="username" class="form-label">
+                        <i class="fas fa-user"></i> Username
+                    </label>
+                    <input type="text" class="form-control" id="username" name="username" 
+                           placeholder="Enter your username" required autofocus>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="password" class="form-label">
+                        <i class="fas fa-lock"></i> Password
+                    </label>
+                    <input type="password" class="form-control" id="password" name="password" 
+                           placeholder="Enter your password" required>
+                </div>
+                
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </button>
+                </div>
+            </form>
+            
+            <div class="text-center mt-4">
+                <p class="text-muted">
+                    Don't have an account? 
+                    <a href="{% url 'signup_page' %}" class="text-decoration-none">
+                        <i class="fas fa-user-plus"></i> Sign up here
+                    </a>
+                </p>
+            </div>
+            
+            <div class="mt-4">
+                <h6 class="text-center mb-3">
+                    <i class="fas fa-star text-warning"></i> Features
+                </h6>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <i class="fas fa-comments text-primary fa-2x mb-2"></i>
+                        <p class="small">Real-time Chat</p>
+                    </div>
+                    <div class="col-4">
+                        <i class="fas fa-shield-alt text-success fa-2x mb-2"></i>
+                        <p class="small">Reputation System</p>
+                    </div>
+                    <div class="col-4">
+                        <i class="fas fa-robot text-info fa-2x mb-2"></i>
+                        <p class="small">AI Moderation</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

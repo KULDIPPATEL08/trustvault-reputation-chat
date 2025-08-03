@@ -1,0 +1,393 @@
+{% extends 'chat/base.html' %}
+
+{% block title %}{{ room.name }} - Trust Vault{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="chat-container">
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-comments"></i> {{ room.name }}
+                    </h5>
+                    <div>
+                        <a href="{% url 'share_room' room_id=room.id %}" class="btn btn-sm btn-outline-light me-2">
+                            <i class="fas fa-share-alt"></i> Share
+                        </a>
+                        {% if is_admin %}
+                            <button class="btn btn-sm btn-outline-light" onclick="generateInviteCode()">
+                                <i class="fas fa-share"></i> Invite
+                            </button>
+                        {% endif %}
+                        <span class="badge bg-light text-dark ms-2">
+                            <i class="fas fa-users"></i> {{ members.count }} members
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body" style="height: 500px; overflow-y: auto;" id="chat-messages">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="message {% if message.user == user %}sent{% else %}received{% endif %} 
+                                        {% if message.toxicity_score > 0.7 %}toxicity-high
+                                        {% elif message.toxicity_score > 0.3 %}toxicity-medium
+                                        {% else %}toxicity-low{% endif %} mb-3">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <strong style="color: var(--text-primary);">{{ message.user.username }}</strong>
+                                        <span class="reputation-badge 
+                                            {% if message.user.userprofile.reputation_score > 150 %}reputation-high
+                                            {% elif message.user.userprofile.reputation_score > 100 %}reputation-medium
+                                            {% else %}reputation-low{% endif %}">
+                                            Rep: {{ message.user.userprofile.reputation_score }}
+                                        </span>
+                                    </div>
+                                    <small class="text-muted">{{ message.timestamp|date:"H:i" }}</small>
+                                </div>
+                                <div class="mt-1 p-2 rounded" style="background: var(--message-bg); color: var(--text-primary);">{{ message.content }}</div>
+                                <div class="mt-2">
+                                    {% if message.toxicity_score > 0.3 %}
+                                        <span class="badge bg-warning text-dark ms-2">
+                                            <i class="fas fa-exclamation-triangle"></i> Toxicity: {{ message.toxicity_score|floatformat:2 }}
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center text-muted mt-5">
+                            <i class="fas fa-comments fa-3x mb-3"></i>
+                            <p>No messages yet. Start the conversation!</p>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="card-footer">
+                    <form id="chat-form">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="chat-message-input" 
+                                   placeholder="Type your message..." autocomplete="off">
+                            <button class="btn btn-primary" type="submit">
+                                <i class="fas fa-paper-plane"></i> Send
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="chat-container p-3 mb-3">
+            <h5><i class="fas fa-user"></i> Your Profile</h5>
+            <div class="mb-3">
+                <strong>Username:</strong> {{ user.username }}<br>
+                <strong>Reputation:</strong> 
+                <span class="reputation-badge 
+                    {% if user_profile.reputation_score > 150 %}reputation-high
+                    {% elif user_profile.reputation_score > 100 %}reputation-medium
+                    {% else %}reputation-low{% endif %}">
+                    {{ user_profile.reputation_score }}
+                </span><br>
+                <strong>Messages:</strong> {{ user_profile.total_messages }}<br>
+                <strong>Status:</strong> <span class="badge bg-success">Online</span>
+            </div>
+            
+            <h6><i class="fas fa-info-circle"></i> Reputation Guide</h6>
+            <ul class="list-unstyled small">
+                <li><span class="reputation-badge reputation-high">150+</span> High Trust</li>
+                <li><span class="reputation-badge reputation-medium">100-149</span> Medium Trust</li>
+                <li><span class="reputation-badge reputation-low">0-99</span> Low Trust</li>
+            </ul>
+            
+            <h6><i class="fas fa-shield-alt"></i> Toxicity Levels</h6>
+            <ul class="list-unstyled small">
+                <li><span class="badge bg-success">Low</span> Safe content</li>
+                <li><span class="badge bg-warning text-dark">Medium</span> Caution advised</li>
+                <li><span class="badge bg-danger">High</span> Potentially harmful</li>
+            </ul>
+        </div>
+        
+        <div class="chat-container p-3">
+            <h5><i class="fas fa-users"></i> Room Members ({{ members.count }})</h5>
+            <div class="member-list" style="max-height: 200px; overflow-y: auto;">
+                {% for member in members %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <i class="fas fa-user-circle"></i> {{ member.username }}
+                            {% if member.roommembership_set.first.is_admin %}
+                                <span class="badge bg-warning text-dark">Admin</span>
+                            {% endif %}
+                            <span class="badge bg-success small">Online</span>
+                        </div>
+                        <span class="reputation-badge 
+                            {% if member.userprofile.reputation_score > 150 %}reputation-high
+                            {% elif member.userprofile.reputation_score > 100 %}reputation-medium
+                            {% else %}reputation-low{% endif %}">
+                            {{ member.userprofile.reputation_score }}
+                        </span>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Invite Code Modal -->
+<div class="modal fade" id="inviteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Invite Members</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="invite-code-display" style="display: none;">
+                    <h6>Invitation Code:</h6>
+                    <div class="input-group mb-3">
+                        <input type="text" class="form-control" id="invite-code" readonly>
+                        <button class="btn btn-outline-secondary" type="button" onclick="copyInviteCode()">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                    </div>
+                    <p class="text-muted small">Share this code with others to invite them to the room.</p>
+                </div>
+                <div id="invite-loading" style="display: none;">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Generating invitation code...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const roomId = '{{ room.id }}';
+    let lastMessageCount = {{ messages|length }};
+
+    // Function to add a new message to the chat
+    function addMessageToChat(messageData) {
+        const messagesContainer = document.getElementById('chat-messages');
+        
+        const messageDiv = document.createElement('div');
+        messageDiv.className = 'message sent mb-3';
+        messageDiv.innerHTML = `
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <strong style="color: var(--text-primary);">${messageData.username}</strong>
+                    <span class="reputation-badge reputation-medium">Rep: ${messageData.user_reputation}</span>
+                </div>
+                <small class="text-muted">${new Date().toLocaleTimeString()}</small>
+            </div>
+            <div class="mt-1 p-2 rounded" style="background: var(--message-bg); color: var(--text-primary);">${messageData.content}</div>
+            <div class="mt-2">
+                ${messageData.toxicity_score > 0.3 ? 
+                    `<span class="badge bg-warning text-dark ms-2">
+                        <i class="fas fa-exclamation-triangle"></i> Toxicity: ${messageData.toxicity_score.toFixed(2)}
+                    </span>` : ''
+                }
+            </div>
+        `;
+        
+        messagesContainer.appendChild(messageDiv);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        lastMessageCount++;
+    }
+
+    // Handle form submission for sending messages
+    document.querySelector('#chat-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const messageInputDom = document.querySelector('#chat-message-input');
+        const message = messageInputDom.value.trim();
+        
+        if (message) {
+            // Show loading state
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+            submitBtn.disabled = true;
+            
+            // Send message via HTTP POST
+            fetch(`/api/room/${roomId}/send/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({
+                    message: message
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Add message to chat immediately
+                    addMessageToChat(data.message);
+                    messageInputDom.value = '';
+                } else {
+                    showNotification('Error sending message: ' + data.error, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('Error sending message', 'error');
+            })
+            .finally(() => {
+                // Restore button state
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            });
+        }
+    });
+
+    // Enhanced auto-refresh for multiple users
+    function refreshMessages() {
+        fetch(`/api/room/${roomId}/messages/`)
+            .then(response => response.json())
+            .then(data => {
+                const messagesContainer = document.getElementById('chat-messages');
+                const currentMessageCount = data.messages.length;
+                
+                // Only update if there are new messages
+                if (currentMessageCount > lastMessageCount) {
+                    // Add only new messages
+                    const newMessages = data.messages.slice(lastMessageCount);
+                    
+                    newMessages.forEach(messageData => {
+                        const messageDiv = document.createElement('div');
+                        messageDiv.className = 'message received mb-3';
+                        messageDiv.innerHTML = `
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <strong style="color: var(--text-primary);">${messageData.user}</strong>
+                                    <span class="reputation-badge reputation-medium">Rep: 100</span>
+                                </div>
+                                <small class="text-muted">${new Date(messageData.timestamp).toLocaleTimeString()}</small>
+                            </div>
+                            <div class="mt-1 p-2 rounded" style="background: var(--message-bg); color: var(--text-primary);">${messageData.content}</div>
+                            <div class="mt-2">
+                                ${messageData.toxicity_score > 0.3 ? 
+                                    `<span class="badge bg-warning text-dark ms-2">
+                                        <i class="fas fa-exclamation-triangle"></i> Toxicity: ${messageData.toxicity_score.toFixed(2)}
+                                    </span>` : ''
+                                }
+                            </div>
+                        `;
+                        
+                        messagesContainer.appendChild(messageDiv);
+                    });
+                    
+                    // Scroll to bottom if user is near bottom
+                    const isNearBottom = messagesContainer.scrollHeight - messagesContainer.scrollTop <= messagesContainer.clientHeight + 100;
+                    if (isNearBottom) {
+                        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                    }
+                    
+                    lastMessageCount = currentMessageCount;
+                }
+            })
+            .catch(error => {
+                console.error('Error refreshing messages:', error);
+            });
+    }
+
+    // Start auto-refresh every 2 seconds for better real-time experience
+    setInterval(refreshMessages, 2000);
+
+    function showNotification(message, type) {
+        const notification = document.createElement('div');
+        notification.className = `alert alert-${type === 'success' ? 'success' : 'danger'} alert-dismissible fade show position-fixed`;
+        notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        notification.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        document.body.appendChild(notification);
+        
+        // Auto-remove after 3 seconds
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.remove();
+            }
+        }, 3000);
+    }
+
+    function generateInviteCode() {
+        const modal = new bootstrap.Modal(document.getElementById('inviteModal'));
+        modal.show();
+        
+        document.getElementById('invite-loading').style.display = 'block';
+        document.getElementById('invite-code-display').style.display = 'none';
+        
+        fetch(`/api/room/${roomId}/generate-invite/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('invite-loading').style.display = 'none';
+            if (data.success) {
+                document.getElementById('invite-code').value = data.code;
+                document.getElementById('invite-code-display').style.display = 'block';
+            } else {
+                showNotification('Error generating invite code: ' + data.error, 'error');
+                modal.hide();
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error generating invite code', 'error');
+            modal.hide();
+        });
+    }
+
+    function copyInviteCode() {
+        const codeInput = document.getElementById('invite-code');
+        codeInput.select();
+        codeInput.setSelectionRange(0, 99999);
+        document.execCommand('copy');
+        showNotification('Invitation code copied to clipboard!', 'success');
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Scroll to bottom on page load
+    window.addEventListener('load', function() {
+        const messagesContainer = document.getElementById('chat-messages');
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    });
+
+    // Handle page visibility changes for better performance
+    document.addEventListener('visibilitychange', function() {
+        if (document.hidden) {
+            // Page is hidden, reduce refresh frequency
+            clearInterval(window.refreshInterval);
+        } else {
+            // Page is visible, resume normal refresh
+            window.refreshInterval = setInterval(refreshMessages, 2000);
+        }
+    });
+</script>
+{% endblock %}

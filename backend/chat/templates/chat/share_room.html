@@ -1,0 +1,303 @@
+{% extends 'chat/base.html' %}
+
+{% block title %}Share {{ room.name }} - Trust Vault{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-share-alt"></i> Share Room: {{ room.name }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- Room Info -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h5><i class="fas fa-info-circle"></i> Room Information</h5>
+                            <ul class="list-unstyled">
+                                <li><strong>Name:</strong> {{ room.name }}</li>
+                                <li><strong>Type:</strong> 
+                                    {% if room.is_private %}
+                                        <span class="badge bg-warning text-dark">Private</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Public</span>
+                                    {% endif %}
+                                </li>
+                                <li><strong>Members:</strong> {{ member_count }}</li>
+                                <li><strong>Messages:</strong> {{ message_count }}</li>
+                                <li><strong>Created:</strong> {{ room.created_at|date:"M d, Y" }}</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h5><i class="fas fa-users"></i> Recent Members</h5>
+                            {% if recent_members %}
+                                <ul class="list-unstyled">
+                                    {% for member in recent_members %}
+                                        <li>
+                                            <i class="fas fa-user-circle"></i> {{ member.username }}
+                                            <span class="reputation-badge 
+                                                {% if member.userprofile.reputation_score > 150 %}reputation-high
+                                                {% elif member.userprofile.reputation_score > 100 %}reputation-medium
+                                                {% else %}reputation-low{% endif %}">
+                                                {{ member.userprofile.reputation_score }}
+                                            </span>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="text-muted">No members yet</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Share Options -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5><i class="fas fa-link"></i> Direct Link</h5>
+                            <div class="input-group mb-3">
+                                <input type="text" class="form-control" id="share-url" value="{{ share_url }}" readonly>
+                                <button class="btn btn-outline-primary" type="button" onclick="copyShareUrl()">
+                                    <i class="fas fa-copy"></i> Copy
+                                </button>
+                            </div>
+                            <p class="text-muted small">
+                                Share this link directly with others. They can join if the room is public or if they have an invitation code.
+                            </p>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <h5><i class="fas fa-qrcode"></i> QR Code</h5>
+                            <div class="text-center">
+                                <div id="qrcode" class="mb-2"></div>
+                                <button class="btn btn-outline-secondary btn-sm" onclick="downloadQRCode()">
+                                    <i class="fas fa-download"></i> Download QR
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Social Sharing -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h5><i class="fas fa-share"></i> Share via Social Media</h5>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button class="btn btn-primary" onclick="shareOnWhatsApp()">
+                                    <i class="fab fa-whatsapp"></i> WhatsApp
+                                </button>
+                                <button class="btn btn-info" onclick="shareOnTelegram()">
+                                    <i class="fab fa-telegram"></i> Telegram
+                                </button>
+                                <button class="btn btn-success" onclick="shareOnEmail()">
+                                    <i class="fas fa-envelope"></i> Email
+                                </button>
+                                <button class="btn btn-secondary" onclick="shareOnSMS()">
+                                    <i class="fas fa-sms"></i> SMS
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Invitation Code (for private rooms) -->
+                    {% if room.is_private %}
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h5><i class="fas fa-key"></i> Invitation Code</h5>
+                                <div class="alert alert-info">
+                                    <p class="mb-2">This is a private room. Users need an invitation code to join.</p>
+                                    <button class="btn btn-warning" onclick="generateInviteCode()">
+                                        <i class="fas fa-plus"></i> Generate Invitation Code
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Action Buttons -->
+                    <div class="row mt-4">
+                        <div class="col-12 text-center">
+                            <a href="{% url 'room' room_id=room.id %}" class="btn btn-primary">
+                                <i class="fas fa-comments"></i> Back to Room
+                            </a>
+                            <a href="{% url 'index' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-home"></i> Home
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Invite Code Modal -->
+<div class="modal fade" id="inviteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Generate Invitation Code</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="invite-code-display" style="display: none;">
+                    <h6>Invitation Code:</h6>
+                    <div class="input-group mb-3">
+                        <input type="text" class="form-control" id="invite-code" readonly>
+                        <button class="btn btn-outline-secondary" type="button" onclick="copyInviteCode()">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                    </div>
+                    <p class="text-muted small">Share this code with others to invite them to the room.</p>
+                </div>
+                <div id="invite-loading" style="display: none;">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Generating invitation code...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script>
+    const roomId = '{{ room.id }}';
+    const shareUrl = '{{ share_url }}';
+
+    // Generate QR Code
+    window.addEventListener('load', function() {
+        const qrcodeDiv = document.getElementById('qrcode');
+        QRCode.toCanvas(qrcodeDiv, shareUrl, {
+            width: 128,
+            height: 128,
+            margin: 2
+        }, function(error) {
+            if (error) console.error(error);
+        });
+    });
+
+    function copyShareUrl() {
+        const urlInput = document.getElementById('share-url');
+        urlInput.select();
+        urlInput.setSelectionRange(0, 99999);
+        document.execCommand('copy');
+        showNotification('Room link copied to clipboard!', 'success');
+    }
+
+    function downloadQRCode() {
+        const canvas = document.querySelector('#qrcode canvas');
+        if (canvas) {
+            const link = document.createElement('a');
+            link.download = 'room-qr-code.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+    }
+
+    function shareOnWhatsApp() {
+        const text = `Join me in the chat room "${roomName}" on TrustVault! ${shareUrl}`;
+        const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank');
+    }
+
+    function shareOnTelegram() {
+        const text = `Join me in the chat room "${roomName}" on TrustVault! ${shareUrl}`;
+        const url = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank');
+    }
+
+    function shareOnEmail() {
+        const subject = 'Join me in TrustVault Chat Room';
+        const body = `Hi! I'd like to invite you to join the chat room "${roomName}" on TrustVault.\n\nRoom Link: ${shareUrl}\n\nHope to see you there!`;
+        const url = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        window.open(url);
+    }
+
+    function shareOnSMS() {
+        const text = `Join me in the chat room "${roomName}" on TrustVault! ${shareUrl}`;
+        const url = `sms:?body=${encodeURIComponent(text)}`;
+        window.open(url);
+    }
+
+    function generateInviteCode() {
+        const modal = new bootstrap.Modal(document.getElementById('inviteModal'));
+        modal.show();
+        
+        document.getElementById('invite-loading').style.display = 'block';
+        document.getElementById('invite-code-display').style.display = 'none';
+        
+        fetch(`/api/room/${roomId}/generate-invite/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('invite-loading').style.display = 'none';
+            if (data.success) {
+                document.getElementById('invite-code').value = data.code;
+                document.getElementById('invite-code-display').style.display = 'block';
+            } else {
+                showNotification('Error generating invite code: ' + data.error, 'error');
+                modal.hide();
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error generating invite code', 'error');
+            modal.hide();
+        });
+    }
+
+    function copyInviteCode() {
+        const codeInput = document.getElementById('invite-code');
+        codeInput.select();
+        codeInput.setSelectionRange(0, 99999);
+        document.execCommand('copy');
+        showNotification('Invitation code copied to clipboard!', 'success');
+    }
+
+    function showNotification(message, type) {
+        const notification = document.createElement('div');
+        notification.className = `alert alert-${type === 'success' ? 'success' : 'danger'} alert-dismissible fade show position-fixed`;
+        notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        notification.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        document.body.appendChild(notification);
+        
+        // Auto-remove after 3 seconds
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.remove();
+            }
+        }, 3000);
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %} 

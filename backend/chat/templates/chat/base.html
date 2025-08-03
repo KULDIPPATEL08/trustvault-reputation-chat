@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Trust Vault{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #667eea;
+            --bg-secondary: #764ba2;
+            --text-primary: #333;
+            --text-secondary: #666;
+            --bg-light: rgba(255, 255, 255, 0.95);
+            --bg-card: #fff;
+            --border-color: #e9ecef;
+            --message-bg: #f8f9fa;
+            --message-sent-bg: linear-gradient(135deg, #667eea, #764ba2);
+            --navbar-bg: rgba(255, 255, 255, 0.95);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #4a5568;
+            --bg-secondary: #2d3748;
+            --text-primary: #e2e8f0;
+            --text-secondary: #a0aec0;
+            --bg-light: rgba(45, 55, 72, 0.95);
+            --bg-card: #2d3748;
+            --border-color: #4a5568;
+            --message-bg: #4a5568;
+            --message-sent-bg: linear-gradient(135deg, #4a5568, #2d3748);
+            --navbar-bg: rgba(45, 55, 72, 0.95);
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+        
+        .chat-container {
+            background: var(--bg-light);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: var(--text-primary);
+        }
+        
+        .navbar {
+            background: var(--navbar-bg) !important;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            color: var(--text-primary);
+        }
+
+        .navbar-brand, .nav-link {
+            color: var(--text-primary) !important;
+        }
+
+        .nav-link:hover {
+            color: var(--bg-primary) !important;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 10px;
+            position: relative;
+            color: var(--text-primary);
+        }
+        
+        .message.sent {
+            background: var(--message-sent-bg);
+            color: white;
+            margin-left: 20%;
+        }
+        
+        .message.received {
+            background: var(--message-bg);
+            border: 1px solid var(--border-color);
+            margin-right: 20%;
+            color: var(--text-primary);
+        }
+        
+        .message.toxicity-high {
+            border-left: 4px solid #dc3545;
+        }
+        
+        .message.toxicity-medium {
+            border-left: 4px solid #ffc107;
+        }
+        
+        .message.toxicity-low {
+            border-left: 4px solid #28a745;
+        }
+        
+        .reputation-badge {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+        
+        .reputation-high {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+        }
+        
+        .reputation-medium {
+            background: linear-gradient(135deg, #ffc107, #fd7e14);
+            color: white;
+        }
+        
+        .reputation-low {
+            background: linear-gradient(135deg, #dc3545, #e83e8c);
+            color: white;
+        }
+        
+        .btn {
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--bg-primary), var(--bg-secondary));
+            border: none;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--bg-secondary), var(--bg-primary));
+            transform: translateY(-1px);
+        }
+        
+        .form-control {
+            border-radius: 20px;
+            border: 2px solid var(--border-color);
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+        
+        .form-control:focus {
+            border-color: var(--bg-primary);
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+        
+        .card {
+            border-radius: 15px;
+            border: none;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+        
+        .card-header {
+            border-radius: 15px 15px 0 0 !important;
+            background: var(--bg-primary) !important;
+            color: white !important;
+        }
+        
+        .card-body {
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+        
+        .member-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .member-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .member-list::-webkit-scrollbar-track {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+        
+        .member-list::-webkit-scrollbar-thumb {
+            background: var(--bg-primary);
+            border-radius: 3px;
+        }
+        
+        .member-list::-webkit-scrollbar-thumb:hover {
+            background: var(--bg-secondary);
+        }
+        
+        #chat-messages {
+            scrollbar-width: thin;
+            scrollbar-color: var(--bg-primary) var(--border-color);
+        }
+        
+        #chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        #chat-messages::-webkit-scrollbar-track {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+        
+        #chat-messages::-webkit-scrollbar-thumb {
+            background: var(--bg-primary);
+            border-radius: 3px;
+        }
+        
+        #chat-messages::-webkit-scrollbar-thumb:hover {
+            background: var(--bg-secondary);
+        }
+        
+        .modal-content {
+            border-radius: 15px;
+            border: none;
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+        
+        .alert {
+            border-radius: 10px;
+            border: none;
+        }
+        
+        .badge {
+            border-radius: 10px;
+        }
+        
+        .input-group .form-control {
+            border-radius: 20px 0 0 20px;
+        }
+        
+        .input-group .btn {
+            border-radius: 0 20px 20px 0;
+        }
+
+        .text-muted {
+            color: var(--text-secondary) !important;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            background: var(--bg-primary);
+            color: white;
+        }
+
+        .form-text {
+            color: var(--text-secondary);
+        }
+
+        .form-label {
+            color: var(--text-primary);
+        }
+
+        .small {
+            color: var(--text-secondary);
+        }
+
+        .list-unstyled li {
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'index' %}">
+                <i class="fas fa-shield-alt text-primary"></i> Trust Vault
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+                            <i class="fas fa-moon" id="theme-icon"></i>
+                        </button>
+                    </li>
+                    {% if user.is_authenticated %}
+                        <li class="nav-item">
+                            <span class="nav-link">
+                                <i class="fas fa-user"></i> {{ user.username }}
+                            </span>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'index' %}">
+                                <i class="fas fa-home"></i> Home
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'create_room' %}">
+                                <i class="fas fa-plus"></i> Create Room
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'join_with_code' %}">
+                                <i class="fas fa-key"></i> Join with Code
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'logout' %}">
+                                <i class="fas fa-sign-out-alt"></i> Logout
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'login_page' %}">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'signup_page' %}">
+                                <i class="fas fa-user-plus"></i> Sign Up
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Theme toggle functionality
+        function toggleTheme() {
+            const html = document.documentElement;
+            const themeIcon = document.getElementById('theme-icon');
+            const currentTheme = html.getAttribute('data-theme');
+            
+            if (currentTheme === 'dark') {
+                html.setAttribute('data-theme', 'light');
+                themeIcon.className = 'fas fa-moon';
+                localStorage.setItem('theme', 'light');
+            } else {
+                html.setAttribute('data-theme', 'dark');
+                themeIcon.className = 'fas fa-sun';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Load saved theme on page load
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            const html = document.documentElement;
+            const themeIcon = document.getElementById('theme-icon');
+            
+            html.setAttribute('data-theme', savedTheme);
+            themeIcon.className = savedTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+        }
+
+        // Initialize theme on page load
+        document.addEventListener('DOMContentLoaded', loadTheme);
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>
